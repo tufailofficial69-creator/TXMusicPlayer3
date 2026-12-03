@@ -1,18 +1,44 @@
+
 name: Build APK
-on: [push, workflow_dispatch]
+
+on:
+  push:
+  workflow_dispatch:
+
 jobs:
   build:
     runs-on: ubuntu-latest
+
     steps:
-      - uses: actions/checkout@v4
-      - - run: unzip -qo "$(ls *.zip | sort | tail -n1)
-      - uses: actions/setup-java@v4
-        with: { distribution: temurin, java-version: 17 }
-      - uses: gradle/actions/setup-gradle@v4
-        with: { gradle-version: "8.7" }
-      - run: gradle assembleDebug --no-daemon
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Extract Latest ZIP File
+        run: |
+          ZIP_FILE="$(ls -1 *.zip 2>/dev/null | sort | tail -n1)"
+          if [ -z "$ZIP_FILE" ]; then
+            echo "Error: No ZIP file found!"
+            exit 1
+          fi
+          unzip -qo "$ZIP_FILE"
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+
+      - name: Build Debug APK
+        run: gradle assembleDebug --no-daemon
         working-directory: TXMusicPlayer
-      - uses: actions/upload-artifact@v4
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
         with:
           name: TX-Music-Player-APK
           path: TXMusicPlayer/app/build/outputs/apk/debug/app-debug.apk
